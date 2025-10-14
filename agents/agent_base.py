@@ -56,11 +56,11 @@ class AgentBase(ABC):
             tools: Sequence[Tool[AgentDepsT] | ToolFuncEither[AgentDepsT, ...]] = (),
     ):
         self.agent_name = agent_name
-        self.host = host
+        self.host = host.split("://")[-1].strip("/") # Extracts hostname like 'localhost' from 'http://localhost'
         self.port = port
         self.external_port = external_port
         self.protocol = protocol
-        self.url = f"{self.host}:{self.external_port}"
+        self.url = f"{self.protocol}://{self.host}:{self.port}"
         self.model_name = model_name
         self.output_type = output_type
         self.instructions = instructions
@@ -129,7 +129,7 @@ class AgentBase(ABC):
             name=self.agent_name,
             model_settings=self.model_settings,
             mcp_servers=self.mcp_servers,
-            retries=0,
+            retries=2,
             tools=self.tools
         )
 

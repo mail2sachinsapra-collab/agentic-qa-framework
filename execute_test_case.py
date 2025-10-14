@@ -43,7 +43,7 @@ async def send_test_case_to_agent(agent_port: int, test_case: TestCase):
     task_description = f"Execution of test case {test_case.id}"
 
     try:
-        async with httpx.AsyncClient(timeout=5000) as client:
+        async with httpx.AsyncClient(timeout=20000) as client:
             a2a_client: A2AClient = A2AClient(httpx_client=client, url=agent_base_url)
             request = SendMessageRequest(
                 id=uuid4().hex,
