@@ -1,1 +1,1 @@
-docker run --rm -p 9000:9000 --env-file .env -v D:\temp:/tmp ghcr.io/sooperset/mcp-atlassian:latest --transport sse --port 9000 -vv
+docker run --rm -p 9000:9000 -e JIRA_URL=https://mail2sachinsapra.atlassian.net -e JIRA_API_TOKEN=ATATT3xFfGF01OYhHO2Yn8bb4BFuB_xCHcOZDGVC24G87gCAzbOqxbfxf3nhyPzHFeiN3XzPWiGQ84QPisvWHje_IvFD7faj_rPniInNranNJ4Qny2O6YSLoWS2qezFhEeQg0MGNcZKN34eMTKL9mihN2_0pmLipbmd8jk27NOmat3dvjDZUd1E=09C0299A -e JIRA_USERNAME=mail2sachinsapra@gmail.com -v C:\Users\v-sasapra\temp:/tmp ghcr.io/sooperset/mcp-atlassian:latest --transport sse --port 9000 -vv

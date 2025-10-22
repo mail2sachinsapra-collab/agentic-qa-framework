@@ -209,6 +209,7 @@ async def execute_tests(request: ProjectExecutionRequest, api_key: str = Depends
         f"Retrieved {len(automated_test_cases)} test cases for automatic execution, grouping them by labels "
         f"and requesting execution for each group.")
     grouped_test_cases = await _group_test_cases_by_labels(automated_test_cases)
+    logger.info(f"grouped_test_cases: {grouped_test_cases}")
     if not grouped_test_cases:
         logger.info("No tests found which can be automated based on the label.")
         return {
@@ -227,8 +228,8 @@ async def _generate_test_report(all_execution_results, project_key, test_managem
     test_cycle_name = f"Automated Test Execution - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
     test_cycle_key = test_management_client.create_test_plan(project_key, test_cycle_name)
     test_management_client.create_test_execution(all_execution_results, project_key, test_cycle_key)
-    reporting_client = get_test_reporting_client(str(Path(__file__).resolve().parent.parent.resolve()))
-    reporting_client.generate_report(all_execution_results)
+    # reporting_client = get_test_reporting_client(str(Path(__file__).resolve().parent.parent.resolve()))
+    # reporting_client.generate_report(all_execution_results)
 
 
 async def _request_all_test_cases_execution(grouped_test_cases):
@@ -483,6 +484,7 @@ async def _wait_and_get_completed_task(agent_name: str, task_submit_result: tupl
     agent_card = agent_registry.get(agent_name, None)
     if not agent_card:
         raise ValueError(f"Agent '{agent_name}' is not yet registered with his card")
+    
     start_time = time.time()
     task_id = task_submit_result[1].id
     task_state = None
@@ -490,31 +492,49 @@ async def _wait_and_get_completed_task(agent_name: str, task_submit_result: tupl
     logger.info(f"Starting the polling of the task '{task_description}' until it's complete.")
 
     try:
-        async with httpx.AsyncClient() as client:
+        timeout_settings = httpx.Timeout(
+            timeout=config.OrchestratorConfig.TASK_EXECUTION_TIMEOUT,
+            read=config.OrchestratorConfig.TASK_EXECUTION_TIMEOUT,
+            write=30.0,
+            connect=30.0,
+            pool=30.0
+        )
+        
+        async with httpx.AsyncClient(timeout=timeout_settings) as client:
+            # Remove timeout parameter from A2AClient initialization
             a2a_client = A2AClient(client, agent_card)
+            
             while _get_time_left_for_task_completion_waiting(start_time) > 0:
-                task_response: GetTaskResponse = await asyncio.wait_for(
-                    a2a_client.get_task(request),
-                    timeout=_get_time_left_for_task_completion_waiting(start_time)
-                )
-                result = task_response.root
-                if isinstance(result, JSONRPCErrorResponse):
-                    _handle_exception(f"Couldn't get the status of the task for '{task_description}'. "
+                try:
+                    remaining_time = _get_time_left_for_task_completion_waiting(start_time)
+                    task_response: GetTaskResponse = await asyncio.wait_for(
+                        a2a_client.get_task(request),
+                        timeout=min(remaining_time, 60.0)  # Cap at 60 seconds per request
+                    )
+                    
+                    result = task_response.root
+                    if isinstance(result, JSONRPCErrorResponse):
+                        _handle_exception(f"Couldn't get the status of the task for '{task_description}'. "
                                       f"Root cause: {result.error}")
-                else:
+                    
                     task = result.result
                     task_state = task.status.state
-                if _is_task_still_running(task_state):
-                    logger.debug(f"Task for {task_description} is still in '{task_state}' state. Waiting for its "
-                                 f"completion")
-                    time.sleep(1)
-                    continue
-                else:
-                    logger.info(f"Polling completed, the status of the task for '{task_description}' "
-                                f"is '{task_state}'.")
+                    
+                    if _is_task_still_running(task_state):
+                        logger.debug(f"Task for {task_description} is still in '{task_state}' state. Waiting...")
+                        await asyncio.sleep(5)
+                        continue
+                    
+                    logger.info(f"Polling completed, task status: '{task_state}'")
                     return task
-    except asyncio.TimeoutError:
-        _handle_exception(f"Fetching status of the task for {task_description} timed out.", 408)
+                    
+                except asyncio.TimeoutError:
+                    logger.warning(f"Individual poll request timed out, retrying... Time left: {remaining_time:.1f}s")
+                    await asyncio.sleep(1)
+                    continue
+                    
+    except Exception as e:
+        _handle_exception(f"Error polling task status for {task_description}: {str(e)}", 500)
 
     if _is_task_still_running(task_state):
         _handle_exception(f"Task for {task_description} wasn't complete within "

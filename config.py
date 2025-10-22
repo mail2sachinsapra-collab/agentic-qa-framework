@@ -40,11 +40,16 @@ XRAY_CLIENT_SECRET = os.environ.get("XRAY_CLIENT_SECRET")
 XRAY_PRECONDITIONS_FIELD_ID = os.environ.get("XRAY_PRECONDITIONS_FIELD_ID", "Pre-conditions")
 
 # Agent
-AGENT_BASE_URL = os.environ.get("AGENT_BASE_URL", "http://localhost")
+AGENT_BASE_URL = os.environ.get("AGENT_BASE_URL", "http://localhost:")
 MCP_SERVER_ATTACHMENTS_FOLDER_PATH = "/tmp"
 ATTACHMENTS_DESTINATION_FOLDER_PATH = "D://temp"
+# MCP_SERVER_ATTACHMENTS_FOLDER_PATH = "C:\\temp\\ATTACHMENTS"
+# ATTACHMENTS_DESTINATION_FOLDER_PATH = "C:\\temp"
+# MCP_SERVER_ATTACHMENTS_FOLDER_PATH = os.environ.get("MCP_SERVER_ATTACHMENTS_FOLDER_PATH", "/tmp")
+# ATTACHMENTS_DESTINATION_FOLDER_PATH = os.environ.get("ATTACHMENTS_DESTINATION_FOLDER_PATH", "/tmp/attachments")
 REMOTE_EXECUTION_AGENT_HOSTS = os.environ.get("REMOTE_EXECUTION_AGENT_HOSTS")
-AGENT_DISCOVERY_PORTS = os.environ.get("AGENT_DISCOVERY_PORTS")
+# AGENT_DISCOVERY_PORTS = os.environ.get("AGENT_DISCOVERY_PORTS")
+AGENT_DISCOVERY_PORTS = os.environ.get("AGENT_DISCOVERY_PORTS", "8001-8005")
 USE_GOOGLE_CLOUD_STORAGE = os.environ.get("USE_CLOUD_STORAGE", "False").lower() in ("true", "1", "t")
 GOOGLE_CLOUD_STORAGE_BUCKET_NAME = os.environ.get("CLOUD_STORAGE_BUCKET_NAME")
 JIRA_ATTACHMENTS_CLOUD_STORAGE_FOLDER = os.environ.get("JIRA_ATTACHMENTS_CLOUD_STORAGE_FOLDER", "jira")
@@ -73,7 +78,7 @@ TEMPERATURE = 0.0
 class OrchestratorConfig:
     AUTOMATED_TC_LABEL = "automated"
     AGENTS_DISCOVERY_INTERVAL_SECONDS = 300
-    TASK_EXECUTION_TIMEOUT = 500.0
+    TASK_EXECUTION_TIMEOUT = 2000.0
     AGENT_DISCOVERY_TIMEOUT_SECONDS = 30
     INCOMING_REQUEST_WAIT_TIMEOUT = AGENT_DISCOVERY_TIMEOUT_SECONDS + 5
     MODEL_NAME = "google-gla:gemini-2.5-flash"
@@ -87,7 +92,7 @@ class RequirementsReviewAgentConfig:
     PORT = int(os.environ.get("PORT", "8001"))
     EXTERNAL_PORT = int(os.environ.get("EXTERNAL_PORT", "443"))
     PROTOCOL = "http"
-    MODEL_NAME = "google-gla:gemini-2.5-pro"
+    MODEL_NAME = "google-gla:gemini-2.5-flash"
 
 
 # Test Case Classification Agent
@@ -102,7 +107,7 @@ class TestCaseClassificationAgentConfig:
 
 # Test Case Generation Agent
 class TestCaseGenerationAgentConfig:
-    THINKING_BUDGET = 0
+    THINKING_BUDGET = 2000
     OWN_NAME = "Test Case Generation Agent"
     PORT = int(os.environ.get("PORT", "8002"))
     EXTERNAL_PORT = int(os.environ.get("EXTERNAL_PORT", "443"))
@@ -118,4 +123,4 @@ class TestCaseReviewAgentConfig:
     PORT = int(os.environ.get("PORT", "8004"))
     EXTERNAL_PORT = int(os.environ.get("EXTERNAL_PORT", "443"))
     PROTOCOL = "http"
-    MODEL_NAME = "google-gla:gemini-2.5-pro"
+    MODEL_NAME = "google-gla:gemini-2.5-flash"
